@@ -1,0 +1,91 @@
+Heinzel Pro Regelpaket-Lizenz
+
+Version 1.0 vom 20. November 2026
+
+Copyright © 2026 Stefan Wintermeyer. Alle Rechte vorbehalten.
+
+Dieses Regelpaket ist keine Open-Source-Software und steht nicht unter der
+MIT-Lizenz von Heinzel. Wer keinen laufenden Vertrag über Heinzel Pro hat,
+erhält aus diesem Text kein Recht, auch nicht das, die Dateien zu lesen
+oder zu kopieren.
+
+An English translation follows below. The German text is the binding one.
+
+1. Lizenzgeber und Lizenznehmer
+
+Lizenzgeber ist Stefan Wintermeyer. Lizenznehmer ist, wem der Lizenzgeber
+in einem laufenden Vertrag über Heinzel Pro den Zugriff auf dieses
+Regelpaket eingeräumt hat.
+
+2. Was der Lizenznehmer darf
+
+Der Lizenznehmer erhält für die Laufzeit seines Vertrags ein einfaches,
+nicht übertragbares und nicht unterlizenzierbares Recht,
+
+  a) das Regelpaket in eigenen Heinzel-Installationen im Verzeichnis pro/
+     einzusetzen, im Umfang seines Vertrags,
+  b) es zu lesen, zu prüfen und für den eigenen Betrieb zu ändern.
+
+Er darf dafür Beschäftigte und Auftragnehmer einsetzen, die für ihn
+arbeiten und zur Vertraulichkeit verpflichtet sind.
+
+3. Was er nicht darf
+
+Der Lizenznehmer darf das Regelpaket oder Teile davon nicht
+
+  a) an Dritte weitergeben oder veröffentlichen,
+  b) in ein anderes Repository, einen Fork von Heinzel, eine Erweiterung,
+     ein Issue oder einen Pull Request kopieren,
+  c) für Dritte betreiben oder Dritten als Dienst anbieten,
+  d) von den Lizenzhinweisen in den Dateien befreien.
+
+4. Ende des Vertrags
+
+Mit dem Ende des Vertrags endet das Nutzungsrecht. Der Lizenznehmer
+entfernt das Regelpaket dann aus allen Installationen
+(bin/heinzel-extension remove pro) und löscht seine Kopien.
+
+5. Gewährleistung und Haftung
+
+Die Regeln beschreiben Arbeiten, die Daten zerstören und Systeme
+unerreichbar machen können. Der Lizenznehmer prüft und bestätigt jeden
+solchen Schritt selbst. Gewährleistung und Haftung richten sich nach dem
+Vertrag über Heinzel Pro; darüber hinaus wird das Regelpaket ohne
+Gewährleistung bereitgestellt, soweit das Gesetz das zulässt.
+
+
+Heinzel Pro Rule Pack Licence (translation, not binding)
+
+Copyright © 2026 Stefan Wintermeyer. All rights reserved.
+
+This rule pack is not open-source software and is not covered by Heinzel's
+MIT licence. Without a current Heinzel Pro contract this text grants no
+right, not even to read or copy the files.
+
+1. Licensor and licensee. The licensor is Stefan Wintermeyer. The licensee
+is whoever the licensor has granted access to this rule pack in a current
+Heinzel Pro contract.
+
+2. What the licensee may do. For the term of the contract the licensee
+receives a non-exclusive, non-transferable right, without the right to
+sublicense, (a) to use the rule pack in the pro/ directory of its own
+Heinzel installations, within the scope of the contract, and (b) to read,
+review and change it for its own operations. Employees and contractors who
+work for the licensee and are bound to confidentiality may do so on its
+behalf.
+
+3. What the licensee may not do. The licensee may not (a) pass the rule
+pack or parts of it to third parties or publish it, (b) copy it into
+another repository, a fork of Heinzel, an extension, an issue or a pull
+request, (c) operate it for third parties or offer it as a service, or
+(d) remove the licence notices from the files.
+
+4. End of the contract. The right of use ends with the contract. The
+licensee then removes the rule pack from all installations
+(bin/heinzel-extension remove pro) and deletes its copies.
+
+5. Warranty and liability. The rules describe work that can destroy data
+and make systems unreachable. The licensee reviews and confirms every such
+step itself. Warranty and liability follow the Heinzel Pro contract;
+beyond that the rule pack is provided without warranty, as far as the law
+permits.

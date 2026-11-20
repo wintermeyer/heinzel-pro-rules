@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LicenseRef-Heinzel-Pro
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: pro-rules
+      - uses: actions/checkout@v6
+        with:
+          repository: wintermeyer/heinzel
+          path: heinzel
+      - name: Lint the rule pack with heinzel's own check
+        run: sh heinzel/bin/heinzel-extension lint "$PWD/pro-rules"
+      - name: Install into a heinzel checkout and read the status
+        run: |
+          sh heinzel/bin/heinzel-extension add --pro "$PWD/pro-rules"
+          sh heinzel/bin/heinzel-extension status | tee status.txt
+          grep -q 'active, features: disks boot access secrets unattended fleet$' status.txt
+      - name: No line over 80 characters outside code blocks and tables
+        run: sh pro-rules/bin/check-width
+      - name: Every block the guard denies for everybody is an operator step
+        run: python3 pro-rules/bin/check-guard heinzel
