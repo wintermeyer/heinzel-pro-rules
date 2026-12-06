@@ -20,6 +20,12 @@ jobs:
         with:
           repository: wintermeyer/heinzel
           path: heinzel
+      - name: procedures/ is what bin/build writes from src/
+        run: sh pro-rules/bin/build --check
+      - name: The rules of the application build
+        run: |
+          sh pro-rules/bin/build app "$RUNNER_TEMP/app-rules"
+          test "$(ls "$RUNNER_TEMP/app-rules" | wc -l)" -eq 14
       - name: Lint the rule pack with heinzel's own check
         run: sh heinzel/bin/heinzel-extension lint "$PWD/pro-rules"
       - name: Install into a heinzel checkout and read the status

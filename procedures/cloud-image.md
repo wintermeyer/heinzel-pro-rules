@@ -23,6 +23,24 @@ Those steps are for the user to type
 (`pro/features/disks.md`), and so is the console
 fix in §5.
 
+## Which Image
+
+The smallest variant the project publishes that
+still fits the target, in its compressed form
+(qcow2, xz), never raw: read the listing, compare
+the sizes, and say in the plan which one and why.
+A variant for virtual machines leaves out the
+drivers of physical hardware; one without
+cloud-init (Debian's `nocloud`) boots to a root
+console and suits a throwaway helper VM. Before
+the image is written, check that it carries the
+kernel, boot loader, sshd, network and package
+manager the next step needs; everything else is
+installed over the network afterwards, and the
+image is deleted once the system boots on its
+own: `pro/procedures/os-replacement.md` §"The Smallest
+Medium, the Rest over the Network".
+
 ## Common Issues
 
 Cloud images are built for cloud environments
@@ -205,6 +223,16 @@ taboo without explicit user request.
 When writing to a partition (not a full disk),
 mount and extract — do not `dd` a full-disk image
 onto a single partition.
+
+A full-disk image also fixes the partition table
+without a volume manager, so root cannot grow or
+snapshot later. When the new system should sit on
+LVM (`pro/procedures/os-replacement.md` §"A Volume Manager
+under the New System"), mount the image's root
+partition and copy it into the logical volume
+(`rsync -aHAX`), then fix fstab, the initramfs
+and the boot entry there, instead of writing the
+disk.
 
 ## ARM64 / QEMU Considerations
 
