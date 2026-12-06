@@ -3,31 +3,41 @@
 
 The rules that let [Heinzel](https://github.com/wintermeyer/heinzel)
 do the work it otherwise answers with "This is a
-Heinzel Pro feature". For Heinzel Pro customers.
+Heinzel Pro feature".
 
-**Not MIT.** This repository is commercial and
-private. The terms are in `LICENSE`; every file
-carries `SPDX-License-Identifier:
+> **Open to read, licensed to Heinzel Pro customers
+> only.** This is not open source and not MIT. You
+> may install and use it only while you have a paid
+> [Heinzel Pro](https://heinzel-pro.de) contract.
+> Everybody else may read it here and nothing more:
+> no installing, no copying, no passing it on. The
+> terms are in [`LICENSE`](LICENSE).
+
+## Who may use it
+
+| You have | You may |
+| --- | --- |
+| a paid Heinzel Pro tariff, hosted or on your own servers | install the pack in your Heinzel checkouts, read it, change it for your own operations |
+| the free tariff, a trial, or no contract | read it on this page |
+
+The repository is public so that a customer needs no
+GitHub account and no invitation: Heinzel clones it
+over HTTPS from any machine. That is a convenience
+for customers, not a grant to anybody else. The
+right ends with the contract; then run
+`bin/heinzel-extension remove pro`.
+
+Every file carries `SPDX-License-Identifier:
 LicenseRef-Heinzel-Pro`. Do not copy files or text
 from here into a fork of Heinzel, an issue, a pull
 request or an extension of your own.
-
-## Getting access
-
-The pack is part of every paid Heinzel Pro tariff,
-hosted or on your own servers. Send your GitHub
-user name and the name of your tenant to
-support@heinzel-pro.de and we invite that account
-to this repository. Access is whatever git access
-the account has, so the machine that runs Heinzel
-needs its SSH key or token.
 
 ## Install
 
 In your Heinzel checkout, version 3.8.0 or newer:
 
-    $ bin/heinzel-extension add --pro git@github.com:wintermeyer/heinzel-pro-rules.git
-    Installed heinzel-pro 1.1.0 in pro/ (license: LicenseRef-Heinzel-Pro).
+    $ bin/heinzel-extension add --pro https://github.com/wintermeyer/heinzel-pro-rules.git
+    Installed heinzel-pro 1.1.1 in pro/ (license: LicenseRef-Heinzel-Pro).
     Features: disks boot access secrets unattended fleet
     heinzel-extension: linked skill heinzel-pro-fleet-audit
     Heinzel Pro is not MIT: read pro/LICENSE.
@@ -36,7 +46,7 @@ Start a new session. Its first lines show what is
 active:
 
     heinzel 3.8.0 extensions:
-      heinzel-pro 1.1.0 (pro/): active, features: disks boot access secrets unattended fleet
+      heinzel-pro 1.1.1 (pro/): active, features: disks boot access secrets unattended fleet
 
 Updates come with Heinzel's own: at session start
 in Claude Code, and with `bin/heinzel-update`. To
@@ -127,7 +137,7 @@ install with `git clone`. Never edit it by hand.
     $ sh bin/build --check
     build: procedures/ is current
     $ sh ../heinzel/bin/heinzel-extension lint "$PWD"
-    ok   heinzel-pro 1.1.0
+    ok   heinzel-pro 1.1.1
     $ sh bin/check-width
     check-width: ok
     $ python3 bin/check-guard ../heinzel

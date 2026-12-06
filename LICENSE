@@ -1,21 +1,25 @@
 Heinzel Pro Regelpaket-Lizenz
 
-Version 1.0 vom 20. November 2026
+Version 1.1 vom 6. Dezember 2026
 
 Copyright © 2026 Stefan Wintermeyer. Alle Rechte vorbehalten.
 
 Dieses Regelpaket ist keine Open-Source-Software und steht nicht unter der
-MIT-Lizenz von Heinzel. Wer keinen laufenden Vertrag über Heinzel Pro hat,
-erhält aus diesem Text kein Recht, auch nicht das, die Dateien zu lesen
-oder zu kopieren.
+MIT-Lizenz von Heinzel. Das Repository ist öffentlich einsehbar, damit
+Kunden es ohne Konto und ohne Einladung installieren können. Daraus folgt
+kein Nutzungsrecht: Wer keinen laufenden, bezahlten Vertrag über Heinzel
+Pro hat, darf die Dateien dort lesen, wo der Lizenzgeber sie
+veröffentlicht, und sonst nichts. Er darf sie nicht installieren, nicht
+einsetzen, nicht kopieren und nicht weitergeben.
 
 An English translation follows below. The German text is the binding one.
 
 1. Lizenzgeber und Lizenznehmer
 
-Lizenzgeber ist Stefan Wintermeyer. Lizenznehmer ist, wem der Lizenzgeber
-in einem laufenden Vertrag über Heinzel Pro den Zugriff auf dieses
-Regelpaket eingeräumt hat.
+Lizenzgeber ist Stefan Wintermeyer. Lizenznehmer ist, wer einen
+laufenden, bezahlten Vertrag über Heinzel Pro mit dem Lizenzgeber hat,
+gehostet oder auf eigenen Servern. Ein kostenloser Tarif und eine
+Testphase sind kein solcher Vertrag.
 
 2. Was der Lizenznehmer darf
 
@@ -59,12 +63,16 @@ Heinzel Pro Rule Pack Licence (translation, not binding)
 Copyright © 2026 Stefan Wintermeyer. All rights reserved.
 
 This rule pack is not open-source software and is not covered by Heinzel's
-MIT licence. Without a current Heinzel Pro contract this text grants no
-right, not even to read or copy the files.
+MIT licence. The repository is open to read so that customers can install
+it without an account or an invitation. No right of use follows from
+that: without a current, paid Heinzel Pro contract you may read the files
+where the licensor publishes them, and nothing else. You may not install,
+use, copy or pass them on.
 
 1. Licensor and licensee. The licensor is Stefan Wintermeyer. The licensee
-is whoever the licensor has granted access to this rule pack in a current
-Heinzel Pro contract.
+is whoever has a current, paid Heinzel Pro contract with the licensor,
+hosted or on its own servers. A free tariff and a trial are no such
+contract.
 
 2. What the licensee may do. For the term of the contract the licensee
 receives a non-exclusive, non-transferable right, without the right to
