@@ -34,19 +34,29 @@ request or an extension of your own.
 
 ## Install
 
-In your Heinzel checkout, version 3.8.0 or newer:
+Ask Heinzel, version 3.9.0 or newer, for such work.
+It asks whether you have a Heinzel Pro subscription
+and installs the pack on your yes. Or run it
+yourself in your Heinzel checkout:
 
-    $ bin/heinzel-extension add --pro https://github.com/wintermeyer/heinzel-pro-rules.git
+    $ bin/heinzel-extension pro-confirm
     Installed heinzel-pro 1.1.1 in pro/ (license: LicenseRef-Heinzel-Pro).
     Features: disks boot access secrets unattended fleet
-    heinzel-extension: linked skill heinzel-pro-fleet-audit
     Heinzel Pro is not MIT: read pro/LICENSE.
+    heinzel-extension: linked skill heinzel-pro-fleet-audit
+    Recorded: you have a Heinzel Pro subscription. Features: disks boot access secrets unattended fleet
+    Heinzel Pro's features may be used only with a current Heinzel Pro subscription.
+    Thank you for being a customer: https://heinzel-pro.de
 
-Start a new session. Its first lines show what is
-active:
+Nobody checks a contract: your yes is your word,
+and without it the pack lifts nothing. Every piece
+of Pro work then opens with a short notice that it
+is a Heinzel Pro feature, for subscribers only. The
+status line shows what is active:
 
-    heinzel 3.8.0 extensions:
+    heinzel 3.9.0 extensions:
       heinzel-pro 1.1.1 (pro/): active, features: disks boot access secrets unattended fleet
+        for Heinzel Pro subscribers only, confirmed 2026-12-06
 
 Updates come with Heinzel's own: at session start
 in Claude Code, and with `bin/heinzel-update`. To
