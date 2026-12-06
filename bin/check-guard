@@ -7,6 +7,11 @@ in pro/, so that the disk, boot and access rules are lifted. What the
 guard denies even then is blocked for everybody, and such a block has to
 be marked `sh operator`: the user types it, heinzel does not.
 
+Only what is installed is read: features/, procedures/ and skills/.
+src/ holds the same text a second time, and the rules of the
+application are judged by the application. A block marked `ini` is
+the content of a file and no command.
+
 usage: check-guard HEINZEL_CHECKOUT
 """
 import json
@@ -26,8 +31,9 @@ if not os.path.isfile(os.path.join(CORE, "pro", "features", "disks.md")):
 FENCE = re.compile(r"^[ \t]*```([^\n]*)\n(.*?)^[ \t]*```[ \t]*$", re.S | re.M)
 total = marked = 0
 unmarked = []
-for base, dirs, files in os.walk(PACK):
-    dirs[:] = [d for d in dirs if d != ".git"]
+walked = [entry for top in ("features", "procedures", "skills")
+          for entry in os.walk(os.path.join(PACK, top))]
+for base, dirs, files in walked:
     for name in sorted(files):
         if not name.endswith(".md"):
             continue
@@ -36,6 +42,8 @@ for base, dirs, files in os.walk(PACK):
             text = handle.read()
         for match in FENCE.finditer(text):
             info, body = match.group(1).strip(), match.group(2)
+            if info == "ini":
+                continue
             total += 1
             payload = json.dumps(
                 {"tool_name": "Bash", "tool_input": {"command": body}})

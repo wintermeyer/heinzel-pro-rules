@@ -84,6 +84,150 @@ efibootmgr -o XXXX,YYYY,ZZZZ
 **Only change BootOrder after BootNext has
 confirmed the new entry works.**
 
+## The Way Back at Boot
+
+Every boot change follows `rules/way-back.md`:
+decide the way back first, and make
+sure it does not depend on the system the change
+can break. At boot that means three things.
+
+**1. Boot the new state once, make it the default
+after a login worked.** Each loader has its
+one-shot form:
+
+| Loader | Once | Default after proof |
+|---|---|---|
+| EFI firmware | `BootNext` (above) | `BootOrder` |
+| GRUB (EFI, BIOS/MBR) | `grub-reboot <entry>` | `grub-set-default` |
+| systemd-boot | `bootctl set-oneshot <id>` | `bootctl set-default <id>` |
+| FreeBSD loader | `nextboot -k <kernel>` | `loader.conf` |
+
+Check the syntax on the host first (`--help`, the
+man page); RHEL names them `grub2-reboot` and
+`grub2-set-default`. GRUB's one-shot needs
+`GRUB_DEFAULT=saved`, which is itself a change
+to `/etc/default/grub` and the generated config:
+make it, regenerate, and confirm the current system
+still boots as the saved default before using
+`grub-reboot`.
+
+**2. Something must trigger the second boot.** A
+one-shot entry only helps when the machine reboots
+again. A new system that hangs does not reboot
+itself. Name the trigger before the first reboot:
+the provider's reset or power cycle, IPMI or a KVM
+console, or a hardware watchdog the old system
+arms. No trigger, no way back: say so before
+asking.
+
+**3. Writes outside any loader menu need a way in
+from outside.** Installing a boot loader into the
+MBR or a boot sector, replacing the EFI fallback
+path, or rewriting a partition table has no
+one-shot form. Before the write:
+
+- copy the sectors or files it replaces to the
+  operator's machine, not only to the same disk;
+- name the rescue system that can write them back
+  (the provider's rescue boot, a console with a
+  live image) and check it is reachable now;
+- record both in the change's undo.
+
+**4. Chained loaders each have a default.**
+Firmware to systemd-boot (or GRUB) is two layers.
+`bootctl set-default` decides nothing while the
+firmware's `BootOrder` still starts the old loader:
+the new loader is then reached only through
+`BootNext`. A disk entry without a file path
+(`UEFI QEMU HARDDISK`, `UEFI Misc Device`) starts
+the fallback `\EFI\BOOT\BOOTAA64.EFI`
+(`BOOTX64.EFI`); find out which loader sits there.
+
+Only after a fresh login into the new state make
+it the default, on every layer from the firmware
+down (`efibootmgr -o <new>,...` first). Read each
+back (`efibootmgr` lists the new entry first in
+`BootOrder`) and reboot once without any one-shot.
+Only then remove the old entry or the old OS: until
+then the firmware's default is the old loader, and
+with the old OS gone it has nothing to load.
+
+**5. A reboot that does not come back is diagnosed,
+not watched.** When the host does not answer a few
+minutes after a reboot, find out where it stopped
+before anything else. Ask for the last lines of the
+hypervisor's console or the serial console (a VM
+under UTM or QEMU has one). Once the host is back,
+read the boot that ended:
+
+```
+journalctl --list-boots
+journalctl -b -1 -n 20
+```
+
+`Reached target reboot.target` and `Rebooting.` as
+the last lines mean the OS finished its part; the
+hang is below it, in the firmware, the loader or
+the kernel before its console comes up. A boot
+missing from the list never reached journald.
+Write the finding to the server's memory and tell
+the user what the next reboot needs (a hand at the
+hypervisor) until the cause is fixed. "Cause
+unknown, keep an eye on it" is not an answer.
+
+**The QEMU/HVF warm-reset trap.** On an ARM64 VM
+under QEMU with Apple's hypervisor (UTM on a Mac:
+`systemd-detect-virt` says `qemu`, `lscpu` says
+`Vendor ID: Apple`), a reboot from Linux hangs.
+Linux leaves the other CPUs spinning, the
+hypervisor does not reset them, and the next
+kernel stops right after `EFI stub: Exiting boot
+services...` with the VM at full CPU. A cold start
+from the hypervisor works, and so does a reboot
+from NetBSD. Take the other CPUs offline before the
+reboot:
+
+```
+for c in /sys/devices/system/cpu/cpu[1-9]*; do
+  echo 0 > $c/online
+done
+systemctl reboot
+```
+
+So that unattended reboots survive too, a new
+Linux on such a VM gets this unit before its first
+reboot, as
+`/etc/systemd/system/cpu-offline-at-shutdown.service`
+(`$$` is systemd's escape for a literal `$`;
+`Conflicts=` is what makes a unit without default
+dependencies stop at shutdown at all):
+
+Write the file with the file tool, not through a
+shell command: the guard reads `shutdown.target`
+in a command line as a power-off and blocks it.
+
+```ini
+[Unit]
+Description=Take the other CPUs offline before reboot (QEMU/HVF)
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/bin/sh -c "for c in /sys/devices/system/cpu/cpu[1-9]*; do echo 0 > $$c/online; done"
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`systemctl enable --now` it, then prove it with one
+plain reboot before relying on it: the console
+shows `psci: CPU1 killed` before `Restarting
+system`.
+
 ## Boot Loaders
 
 ### systemd-boot

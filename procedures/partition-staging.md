@@ -26,6 +26,12 @@ add/remove of devices (ZFS, LVM, btrfs) allow
 migrating data off a partition while the system
 is running, freeing it for other use.
 
+Staging is one option among several. Before
+using it for an OS replacement, weigh the others
+(free space, shrinking a filesystem, a rescue
+system on a spare partition):
+`pro/procedures/os-replacement.md` §"Room for the New OS".
+
 Combine both techniques for maximum flexibility:
 
 1. **Reclaim swap** — turn off swap, gain a free
@@ -337,6 +343,8 @@ Need to free a partition on a live system?
         |
         +-- YES -> Add temp space, migrate,
         |          remove original (Step 3)
-        +-- NO  -> Cannot free partition
-                   without downtime.
+        +-- NO  -> Weigh moving data, shrinking
+                   or a rescue system:
+                   pro/procedures/os-replacement.md
+                   §"Room for the New OS".
 ```

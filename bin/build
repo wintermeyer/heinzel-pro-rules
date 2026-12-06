@@ -1,0 +1,123 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-Heinzel-Pro
+#
+# build: write the rule texts out of src/, the one place they
+# are edited.
+#
+#   bin/build              procedures/ for the pack in pro/
+#                          (src/shared and src/cli)
+#   bin/build app DIR      DIR/<name>.md for the Heinzel Pro
+#                          application (src/shared and src/app)
+#   bin/build --check      fail when procedures/ is not what
+#                          bin/build would write
+#
+# A file under src/shared serves both. Where the two differ, the
+# text stands between marker lines, each alone on its line:
+#
+#   <!-- cli -->
+#   only in procedures/
+#   <!-- app -->
+#   only in the application
+#   <!-- end -->
+#
+# Either half may be missing. Sources name another rule as
+# `rules/<name>.md`, the way the application reads it; for the
+# pack that becomes `pro/procedures/<name>.md`. A pack text that
+# still names a rule only the application has stops the build.
+
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SRC="$ROOT/src"
+SPDX='<!-- SPDX-License-Identifier: LicenseRef-Heinzel-Pro -->'
+
+names() {
+  # $1 subdirectory of src. Rule names, one per line.
+  for F in "$SRC/$1"/*.md; do
+    [ -f "$F" ] || continue
+    basename "$F" .md
+  done
+}
+
+# render MODE FILE: the text of one source for cli or app. Every
+# source starts with the SPDX line; the pack keeps it, the
+# application's copy goes without.
+render() {
+  awk -v mode="$1" -v f="$2" -v spdx="$SPDX" '
+    NR == 1 {
+      if ($0 != spdx) { printf "build: %s: line 1 is not the SPDX line\n", f > "/dev/stderr"; bad = 1 }
+      if (mode == "app") next
+    }
+    $0 == "<!-- cli -->" { part = "cli"; next }
+    $0 == "<!-- app -->" { part = "app"; next }
+    $0 == "<!-- end -->" {
+      if (part == "") { printf "build: %s:%d: end without a start\n", f, NR > "/dev/stderr"; bad = 1 }
+      part = ""; next
+    }
+    part == "" || part == mode { print }
+    END {
+      if (part != "") { printf "build: %s: a %s part is never closed\n", f, part > "/dev/stderr"; bad = 1 }
+      exit bad
+    }' "$2"
+}
+
+build_cli() {
+  OUT=$1
+  PACK_NAMES=$({ names shared; names cli; } | tr '\n' ' ')
+  APP_NAMES=$(names app)
+  mkdir -p "$OUT"
+  for DIR in shared cli; do
+    for N in $(names "$DIR"); do
+      {
+        render cli "$SRC/$DIR/$N.md" | awk -v list="$PACK_NAMES" '
+          BEGIN { n = split(list, name, " ") }
+          {
+            for (i = 1; i <= n; i++)
+              gsub("rules/" name[i] "\\.md", "pro/procedures/" name[i] ".md")
+            print
+          }'
+      } > "$OUT/$N.md"
+      for A in $APP_NAMES; do
+        if grep -n "rules/$A\.md" "$OUT/$N.md" >&2; then
+          echo "build: $DIR/$N.md names rules/$A.md, a rule only the application has" >&2
+          exit 1
+        fi
+      done
+    done
+  done
+}
+
+build_app() {
+  OUT=$1
+  mkdir -p "$OUT"
+  for N in $(names shared); do
+    render app "$SRC/shared/$N.md" > "$OUT/$N.md"
+  done
+  for N in $(names app); do
+    render app "$SRC/app/$N.md" > "$OUT/$N.md"
+  done
+}
+
+case "${1:-}" in
+  "")
+    rm -f "$ROOT"/procedures/*.md
+    build_cli "$ROOT/procedures"
+    echo "build: procedures/ written" ;;
+  app)
+    [ $# -eq 2 ] || { echo "usage: bin/build app DIR" >&2; exit 2; }
+    build_app "$2"
+    echo "build: $(ls "$2"/*.md | wc -l | tr -d ' ') rules written to $2" ;;
+  --check)
+    TMP=$(mktemp -d)
+    trap 'rm -rf "$TMP"' EXIT
+    build_cli "$TMP"
+    if diff -r "$TMP" "$ROOT/procedures"; then
+      echo "build: procedures/ is current"
+    else
+      echo "build: procedures/ is stale, run bin/build" >&2
+      exit 1
+    fi ;;
+  *)
+    echo "usage: bin/build [app DIR | --check]" >&2
+    exit 2 ;;
+esac

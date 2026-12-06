@@ -3,6 +3,8 @@
 #
 # Rule files wrap at 80 characters, like heinzel's own. Code
 # blocks, tables and lines that are one long link are exempt.
+# src/ is checked through procedures/, which bin/build writes
+# from it; the application's own rules are not checked here.
 # Run from anywhere: the files are found from this script.
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd) || exit 1

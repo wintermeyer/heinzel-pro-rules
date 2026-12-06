@@ -25,7 +25,9 @@ Before starting:
    old OS will be wiped.
 2. **Backup.** Verify the user has a full backup or
    snapshot. For VMs, suggest a VM-level snapshot
-   before starting.
+   before starting. Without either, take one
+   yourself before the first reboot into the new
+   OS: §"Backing Up the Old System".
 3. **Inventory the current system.** Capture
    everything needed to rebuild (see next section).
 4. **`disks` and `boot` are both active.** The
@@ -47,6 +49,20 @@ system before it is wiped. Store it in
 - Partition layout (`lsblk`, `gpart show`,
   `zpool status`)
 - Filesystem types and mount points
+- Free space per filesystem (`df`) and unallocated
+  space on the disk (`gpt show`, `sfdisk -F`,
+  `gpart show`)
+- Layers between partition and filesystem: volume
+  managers, RAID, encryption. On Linux `pvs`,
+  `vgs`, `lvs`, `btrfs filesystem show`,
+  `zpool list`, `cat /proc/mdstat`, `lsblk -f`
+  (shows LUKS); on FreeBSD `zpool list`,
+  `gmirror status`, `geli status`; on NetBSD
+  `lvm pvs`, `raidctl -s`, `cgdconfig -l`. Check
+  the BSD commands on the host first. Each layer
+  changes which of the options below work.
+- Space per directory on the fullest filesystems
+  (`du -xhd1 /`, `du -xhd1 /var`)
 - Bootloader type (GRUB, systemd-boot, FreeBSD
   loader)
 
@@ -111,6 +127,67 @@ procedure from `rules/backups.md`. At minimum:
 - Database configs
 - Any custom application configs
 
+### Backing Up the Old System
+
+Back up the old system while it still runs, before
+the first reboot into the new one. Plan it in the
+same phase as the inventory, not in the phase that
+reuses the old partition.
+
+**Files, with the old system's own tools.** The old
+OS reads its own filesystem; the new one often
+cannot: Linux refuses a NetBSD 11 root filesystem
+with "bad magic number", and reads ZFS or HAMMER
+only with extra modules, if at all. Once the old OS no longer boots, a file
+backup is out of reach and only a raw image is
+left.
+
+```
+# on the old system, one filesystem, without
+# the migration's own files
+tar -C / -cf - --one-file-system \
+  --exclude=./root/<staging dir> . \
+  | zstd -T0 -10 -o <target>/old-root.tar.zst
+zstd -t <target>/old-root.tar.zst
+tar -tf <target>/old-root.tar.zst | grep etc/
+```
+
+Check the flags against the old system's `tar`
+first (`tar --help` or its man page): BSD and GNU
+`tar` differ. Without `zstd`, use `gzip` and
+`gzip -t`.
+
+- **Leave out the migration's own files**: build
+  disks, test disks, downloaded cloud images. They
+  are large and can be rebuilt at any time.
+- **Off the server where possible.** A copy on the
+  same disk does not survive the disk. On the
+  server, never put it on the partition the new OS
+  will overwrite, and never on `/boot`, the EFI
+  partition or an XBOOTLDR partition: kernel
+  updates write there, and a full `/boot` makes the
+  next one fail. Run `df` on the target first.
+- **Proven readable**: the archive's own test
+  (`zstd -t`, `gzip -t`) and a listing that shows
+  files you know are there.
+
+**A raw image only as a last resort**, when nothing
+reads the filesystem any more. `dd` copies every
+block, deleted ones too, so the migration's
+leftovers (test disks, VM images) fill the image.
+A stronger compressor does not fix that:
+`zstd -19 --long=27` is close to the ceiling, and
+`zstd --ultra -22 --long=31` needs about 2 GB RAM to
+pack and again to unpack, which a host without
+swap may not have.
+
+**Ask before a backup that no longer protects
+anything.** Once the new OS is confirmed and the
+data it needs is restored, a backup of the old OS
+is only the way back to the old OS. Before a long
+image job at that point, ask the user whether they
+still want that way back.
+
 ## Boot Configuration Safety (CRITICAL)
 
 **Never modify the bootloader or EFI fallback path
@@ -138,6 +215,20 @@ becomes unrecoverable.
    until the new OS is confirmed bootable. Use
    BootNext (one-shot) for the first boot into
    the new OS. See `pro/procedures/efi-boot.md`.
+5. **Make the new OS the default before the old
+   one goes.** After the confirmed one-shot boot,
+   put the new entry first in `BootOrder` (and set
+   the default of any loader behind it), read it
+   back, and reboot once without a one-shot. Only
+   a new OS that came up that way allows formatting
+   the old OS's partition: before, every plain
+   reboot still starts the old loader. A reboot
+   that does not come back is diagnosed, not
+   watched (`pro/procedures/efi-boot.md` → The Way Back at
+   Boot, 5); on a VM under QEMU with Apple's
+   hypervisor a reboot from Linux hangs until the
+   other CPUs go offline first, so a new Linux
+   there gets that unit before its first reboot.
 
 ### What this means in practice
 
@@ -209,6 +300,69 @@ Choose installation method based on access:
   a rescue system — boot into it, partition, and
   install via debootstrap or equivalent.
 
+### The Smallest Medium, the Rest over the Network
+
+Whatever the target OS: look for the smallest
+medium the project publishes that gets a system
+booting, install the minimal variant of the
+system from it, and fetch everything else from
+the mirror once the new system runs. Space is the
+scarce resource during a replacement: the old OS,
+its backup, the staging area and the new OS share
+one disk, and a bigger medium only carries
+packages the package manager fetches later anyway.
+
+Do not assume which one it is. Read the project's
+download listing or checksum file, compare the
+sizes, and prefer in this order: a bootstrap tool
+that needs no image (debootstrap, `dnf
+--installroot`, `apk --root`, the base sets of the
+BSDs); the installer alone (netboot kernel and
+initrd, mini.iso, bsd.rd, miniroot, mfsBSD); a
+cloud or VM image in its smallest variant and its
+compressed form (qcow2, xz, never raw); only then
+an installer ISO. A DVD, live or desktop image is
+never the answer. Name the choice and the sizes
+in the plan.
+
+The installation is minimal too: `minbase` or the
+bare base system without tasks (Debian, Ubuntu),
+the minimal or `@core` group (RHEL family), the
+base and kernel sets alone, no ports, doc or
+games sets (BSDs). Nothing from the inventory's
+package list is baked in; it is installed after
+the first login, with the services.
+
+Then check, before anything is written, that the
+medium and the minimal system leave nothing out
+that the next step needs:
+
+- the kernel and initramfs for the target's
+  hardware (a VM-only kernel does not boot a
+  physical server)
+- the boot loader for the firmware, §"Boot
+  Configuration Safety"
+- an SSH server, enabled, with the key injected
+- the network configuration for the same address
+  as before
+- the package manager with its CA certificates,
+  so the rest can come over the network
+- the tools the rest of the plan runs on the new
+  system (filesystem tools, the bootstrap tool in
+  a helper VM)
+
+What is missing goes in with the bootstrap tool or
+from the mirror before the first reboot;
+§"Post-Extraction Verification" is the gate.
+
+One copy, then gone: download into the staging
+area only, verify the checksum there (§"Streaming
+the New OS Image"), convert as a stream or delete
+the source right after converting, and remove the
+medium, a helper VM's disk and the package cache
+as soon as the new system boots on its own. The
+way back notes what to remove.
+
 ### Partition Planning
 
 - Reuse the existing partition layout if it was
@@ -217,6 +371,113 @@ Choose installation method based on access:
   if necessary).
 - Match or exceed previous partition sizes for
   services that will be restored.
+
+### A Volume Manager under the New System
+
+A new Linux goes on LVM, a new FreeBSD on ZFS,
+unless the user wants otherwise. The layout: the
+EFI partition, then one partition as the physical
+volume, root and swap as logical volumes, and the
+rest of the volume group left free. A logical
+volume grows while mounted (`lvextend -r`; a ZFS
+dataset takes what the pool has), so room is
+moved later without
+downtime and without touching the partition
+table, and a snapshot (`lvcreate -s`, `zfs
+snapshot`) gives the next upgrade its way back,
+which a plain partition cannot. Size root for the
+inventory's data plus a margin, not for the disk:
+what stays free in the group is the room the next
+change needs, and growing is one command, shrinking
+is not (§"Room for the New OS").
+
+NetBSD and OpenBSD boot root from a plain
+partition only: there leave the room behind root
+unpartitioned and say so in the plan.
+
+Before the first reboot the new root needs, and
+§"Post-Extraction Verification" checks: `lvm2`
+installed, the initramfs rebuilt with its LVM
+hook, `/etc/fstab` and the boot entry naming the
+logical volume (`/dev/vg0/root` or its UUID,
+never `/dev/sda2`), a root filesystem that grows
+mounted (ext4, XFS, btrfs), and an ESP of 512 MB
+or more where systemd-boot keeps the kernels on
+it (`pro/procedures/efi-boot.md`). On FreeBSD `zpool
+create` with `bootfs` set.
+
+A cloud image written whole brings its own
+partition table without a volume manager. Where
+the image is the only way, copy its root into the
+logical volume instead of writing the disk
+(§"QEMU as a Cross-OS Chroot Alternative",
+`pro/procedures/cloud-image.md`), or say in the plan that
+the system stays without one and why. A
+hypervisor snapshot covers the way back, not the
+growing; the volume manager is for both.
+
+### Room for the New OS: Weigh Every Option
+
+Before choosing a technique, list every way to make
+room for the new OS, one line each in the plan, and
+say why the chosen one wins. Prefer the option that
+gives the new OS its final size from the start
+(no second move), keeps the old OS bootable
+longest, and has the fewest steps without a way
+back.
+
+1. **Unallocated space** on the disk, or free
+   space inside a volume group or pool (`vgs`
+   VFree, `zpool list` FREE): a new logical volume
+   or dataset needs no partition change at all.
+2. **Shrink a filesystem that can shrink**, then
+   its partition: filesystem first, partition
+   second, never the other way round, with a
+   filesystem check before and after. What each
+   type can do:
+
+   | Filesystem | Grow | Shrink |
+   |---|---|---|
+   | ext4 | mounted (`resize2fs`) | unmounted only |
+   | btrfs | mounted | mounted, slow when data must move |
+   | XFS | mounted (`xfs_growfs`) | only inside the last allocation group: in practice no |
+   | ZFS | the pool grows | never |
+   | FreeBSD UFS | mounted, since 10.0 (`growfs`) | never |
+   | NetBSD FFS | `resize_ffs` | FFSv1 only, not FFSv2 |
+   | LVM | `lvextend` | `lvreduce` after the filesystem on it shrank |
+
+   Confirm on the host (`man`, `--help`) before
+   relying on a row.
+3. **A rescue system on a spare partition** when
+   the filesystem to shrink is the running root,
+   which can only shrink unmounted. Install a small
+   system (debootstrap, or the target OS itself)
+   into the swap partition, boot it once through
+   the one-shot path and come back, before any
+   shrink: that proves the way in and out. Then
+   boot it again, shrink the old root from there
+   and boot back.
+4. **Move data to even out space.** A full
+   filesystem beside one with room: move a large
+   directory (`/srv`, `/home`, `/var/lib/<db>`)
+   with `rsync -aHAX`, point the service at it
+   (changed path or bind mount), verify, and only
+   then delete the source. That can make room for
+   a shrink, or empty a partition for the new OS.
+   It costs a service stop per move, every move is
+   a change with its own way back, and a target of
+   another filesystem type may drop owners, ACLs or
+   extended attributes (FAT keeps none).
+5. **Staging in swap** (below): the new OS starts
+   in the swap partition, which caps its size and
+   every backup that has to fit beside it, and
+   needs a second move later.
+6. **Hot migration** on ZFS, LVM or btrfs (below).
+
+**Never grow the disk at the provider or in the
+hypervisor**, and do not propose it: it costs money
+and is the user's decision there. Only when the
+user brings it up does it join the options.
 
 ### Freeing Partitions for Staging
 
@@ -299,8 +560,10 @@ bootable as a fallback throughout the process.
    the new OS once. On failure, it automatically
    falls back to the old OS bootloader.
 8. **Clean up after confirmation** — once the new
-   OS is confirmed working, remove the old OS from
-   the swap partition and restore swap.
+   OS is confirmed working, is first in
+   `BootOrder` and has booted once without a
+   one-shot, remove the old OS from the swap
+   partition and restore swap.
 
 See `pro/procedures/partition-staging.md` for hot-migration
 details. See `pro/procedures/efi-boot.md` for BootNext
@@ -1021,6 +1284,19 @@ ls /mnt/boot/initrd.img-*        # initramfs
 ls /mnt/etc/fstab                # mount table
 ls /mnt/usr/sbin/sshd            # SSH server
 ```
+
+**Root on LVM** (§"A Volume Manager under the New
+System"), in the chroot or the helper VM:
+```
+ls /mnt/sbin/lvm                 # lvm2 installed
+lsinitramfs /mnt/boot/initrd.img-* | grep lvm
+                                 # hook in initramfs
+grep -E 'mapper|/dev/vg|UUID' /mnt/etc/fstab
+                                 # never /dev/sdX
+```
+Without the hook the kernel finds no root and
+drops to the initramfs shell. Rebuild with
+`update-initramfs -u -k all` in the chroot.
 
 If any critical file is missing, **stop and
 re-extract.** Do not reboot. A common cause is
