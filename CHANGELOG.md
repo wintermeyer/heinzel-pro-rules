@@ -1,6 +1,14 @@
 <!-- SPDX-License-Identifier: LicenseRef-Heinzel-Pro -->
 # Changelog
 
+## 1.1.1 — 2026-12-06
+
+- The repository is open to read, so installing
+  needs no GitHub account and no invitation. The
+  licence (version 1.1) says what that means: use
+  only with a paid Heinzel Pro contract, reading
+  for everybody else. No rule text changed.
+
 ## 1.1.0 — 2026-12-06
 
 The procedures now come from the same source as the
